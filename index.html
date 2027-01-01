@@ -1,0 +1,1875 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DayFlow — Daily Work & Routine Tracker</title>
+
+  <!-- PWA / Add to Home Screen Meta Tags (iOS & Android) -->
+  <meta name="theme-color" content="#0f172a" id="meta-theme-color" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="DayFlow" />
+  <meta name="application-name" content="DayFlow" />
+  <meta name="description" content="Track your morning routine, office work timer, night routine, and daily tasks." />
+
+  <!-- Inline SVG App Icons (Data URI) for Browser Tab & Phone Home Screen -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23g)'/%3E%3Ccircle cx='256' cy='256' r='148' fill='none' stroke='%23ffffff' stroke-width='32' opacity='0.95'/%3E%3Cpath d='M256 164v96l66 38' fill='none' stroke='%23ffffff' stroke-width='32' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='256' cy='256' r='14' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23g)'/%3E%3Ccircle cx='256' cy='256' r='148' fill='none' stroke='%23ffffff' stroke-width='32' opacity='0.95'/%3E%3Cpath d='M256 164v96l66 38' fill='none' stroke='%23ffffff' stroke-width='32' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='256' cy='256' r='14' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <!-- Dynamic Web App Manifest placeholder (populated via JS Blob URL) -->
+  <link rel="manifest" id="pwa-manifest-link" href="" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Tailwind Configuration for Dark Mode & Custom Font -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+    /* Custom scrollbar for desktop smoothness */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.6);
+    }
+    /* Subtle pulsing animation for active work timer dot */
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.25); }
+    }
+    .animate-live-pulse {
+      animation: livePulse 1.6s ease-in-out infinite;
+    }
+    /* Tabular numerals for stable clock display */
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Improve native mobile date & time input appearance */
+    input[type="date"],
+    input[type="time"] {
+      min-height: 44px;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 pb-24 md:pb-10">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs w-full px-4 sm:px-0"></div>
+
+  <!-- Main App Wrapper -->
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6">
+
+    <!-- Top Header -->
+    <header class="flex items-center justify-between gap-4 pb-5 mb-5 border-b border-slate-200 dark:border-slate-800">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
+          <!-- Brand Check/Clock Icon -->
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight leading-none">DayFlow</h1>
+          <p id="current-date-label" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">Loading date...</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Backup / Data Button (Export & Import JSON) -->
+        <button id="btn-header-backup" onclick="openDataModal()" title="Export or Import Backup Data" class="inline-flex items-center gap-1.5 px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-medium transition-colors">
+          <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/>
+          </svg>
+          <span class="hidden sm:inline">Backup / Data</span>
+        </button>
+
+        <!-- Install App / Add to Home Screen Button (Header) -->
+        <button id="btn-header-install" onclick="handleInstallClick()" title="Add DayFlow to Home Screen" class="hidden inline-flex items-center gap-1.5 px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 text-xs sm:text-sm font-semibold transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span class="hidden sm:inline">Install App</span>
+        </button>
+
+        <!-- Quick Add Task Button (Header) -->
+        <button onclick="openTaskModal()" class="inline-flex items-center gap-2 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white text-sm font-medium shadow-sm transition-all">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+          </svg>
+          <span class="hidden sm:inline">Add Task</span>
+        </button>
+
+        <!-- Dark Mode Toggle -->
+        <button id="theme-toggle" onclick="toggleTheme()" aria-label="Toggle dark mode" class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          <!-- Sun Icon (shown in dark mode) -->
+          <svg id="icon-sun" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+          </svg>
+          <!-- Moon Icon (shown in light mode) -->
+          <svg id="icon-moon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Subtle Dismissible "Add to Home Screen" Banner -->
+    <div id="install-banner" class="hidden mb-5 p-3.5 sm:p-4 rounded-2xl bg-indigo-50/90 dark:bg-indigo-500/10 border border-indigo-200/80 dark:border-indigo-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white shrink-0 shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <p class="text-sm font-semibold text-slate-900 dark:text-white leading-tight">Add DayFlow to Home Screen</p>
+          <p id="install-banner-subtitle" class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">Launch instantly like a native app on your phone.</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0 justify-end">
+        <button onclick="dismissInstallBanner()" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-indigo-100/70 dark:hover:bg-slate-800 transition-colors">Not now</button>
+        <button onclick="handleInstallClick()" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition-colors">Add Shortcut</button>
+      </div>
+    </div>
+
+    <!-- Desktop Navigation Tabs (Hidden on small mobile screens, replaced by bottom nav) -->
+    <nav class="hidden md:flex items-center gap-2 mb-6 bg-white dark:bg-slate-900 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm w-fit">
+      <button data-tab="today" onclick="switchTab('today')" class="nav-tab-btn px-4 py-2 rounded-xl text-sm font-medium transition-all flex items-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        Today Overview
+      </button>
+      <button data-tab="morning" onclick="switchTab('morning')" class="nav-tab-btn px-4 py-2 rounded-xl text-sm font-medium transition-all flex items-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+        Morning
+      </button>
+      <button data-tab="office" onclick="switchTab('office')" class="nav-tab-btn px-4 py-2 rounded-xl text-sm font-medium transition-all flex items-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+        Office Work
+      </button>
+      <button data-tab="night" onclick="switchTab('night')" class="nav-tab-btn px-4 py-2 rounded-xl text-sm font-medium transition-all flex items-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+        Night
+      </button>
+      <button data-tab="log" onclick="switchTab('log')" class="nav-tab-btn px-4 py-2 rounded-xl text-sm font-medium transition-all flex items-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
+        Work Log
+      </button>
+    </nav>
+
+    <!-- Main Content Container -->
+    <main id="app-content" class="space-y-6">
+
+      <!-- VIEW: TODAY / OVERVIEW -->
+      <section id="view-today" class="tab-view space-y-6">
+        <!-- Top Grid: Work Timer Card + Daily Progress Card -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          
+          <!-- Prominent Office Work Timer Card (shared slot or rendered dynamically) -->
+          <div id="timer-card-today-slot" class="lg:col-span-7"></div>
+
+          <!-- Today's Progress Summary Card -->
+          <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="text-base sm:text-lg font-semibold text-slate-800 dark:text-slate-100">Today's Progress</h2>
+                <span id="progress-percentage-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">0%</span>
+              </div>
+              <p id="progress-subtitle" class="text-sm text-slate-600 dark:text-slate-400 mb-4">0 of 0 daily tasks completed</p>
+              
+              <!-- Visual Progress Bar -->
+              <div class="w-full h-3.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mb-5">
+                <div id="progress-bar-fill" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- Mini Stats Row -->
+            <div class="grid grid-cols-2 gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+              <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Work Hours Today</p>
+                <p id="stat-hours-today-overview" class="text-xl font-bold text-slate-900 dark:text-white mt-0.5 tabular-nums">0h 0m</p>
+              </div>
+              <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Total Logged</p>
+                <p id="stat-hours-total-overview" class="text-xl font-bold text-slate-900 dark:text-white mt-0.5 tabular-nums">0h 0m</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Daily Tasks Section on First Page -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+            <div>
+              <h2 class="text-lg font-bold flex items-center gap-2">
+                <span>Daily Tasks</span>
+                <span id="daily-task-count-badge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">0</span>
+              </h2>
+              <p class="text-sm text-slate-500 dark:text-slate-400">These recurring tasks reset automatically every morning and appear on your home screen.</p>
+            </div>
+            <button onclick="openTaskModal(null, true)" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition-colors shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+              New Daily Task
+            </button>
+          </div>
+          
+          <div id="daily-tasks-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Upcoming / Scheduled Future Tasks Section on Today Overview -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+            <div>
+              <h2 class="text-lg font-bold flex items-center gap-2">
+                <span>Upcoming / Scheduled Tasks</span>
+                <span id="upcoming-task-count-badge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-300">0</span>
+              </h2>
+              <p class="text-sm text-slate-500 dark:text-slate-400">Future tasks scheduled with a specific date and time, sorted chronologically.</p>
+            </div>
+            <button onclick="openTaskModal(null, false, true)" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-500/15 dark:hover:bg-indigo-500/25 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-500/30 transition-colors shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+              </svg>
+              + Schedule Future Task
+            </button>
+          </div>
+          
+          <div id="upcoming-tasks-list" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- VIEW: MORNING ROUTINE -->
+      <section id="view-morning" class="tab-view hidden space-y-5">
+        <div class="bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-transparent border border-amber-200/70 dark:border-amber-500/20 rounded-2xl p-5 flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3.5">
+            <div class="w-11 h-11 rounded-2xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+            </div>
+            <div>
+              <h2 class="text-lg font-bold">Morning Routine</h2>
+              <p class="text-sm text-slate-600 dark:text-slate-400">Start your day grounded, hydrated, and focused.</p>
+            </div>
+          </div>
+          <button onclick="openTaskModal('morning')" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium shadow-sm shrink-0">+ Add</button>
+        </div>
+        <div id="morning-tasks-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- VIEW: OFFICE WORK -->
+      <section id="view-office" class="tab-view hidden space-y-5">
+        <!-- Timer Card Slot inside Office Tab -->
+        <div id="timer-card-office-slot"></div>
+
+        <div class="flex items-center justify-between pt-2">
+          <div>
+            <h2 class="text-lg font-bold">Office Work Tasks</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Manage your shoots, edits, meetings, and deep work blocks.</p>
+          </div>
+          <button onclick="openTaskModal('office')" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium shadow-sm shrink-0">+ Add</button>
+        </div>
+        <div id="office-tasks-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- VIEW: NIGHT ROUTINE -->
+      <section id="view-night" class="tab-view hidden space-y-5">
+        <div class="bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-transparent border border-indigo-200/70 dark:border-indigo-500/20 rounded-2xl p-5 flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3.5">
+            <div class="w-11 h-11 rounded-2xl bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+            </div>
+            <div>
+              <h2 class="text-lg font-bold">Night Routine</h2>
+              <p class="text-sm text-slate-600 dark:text-slate-400">Review today, plan tomorrow, and wind down properly.</p>
+            </div>
+          </div>
+          <button onclick="openTaskModal('night')" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium shadow-sm shrink-0">+ Add</button>
+        </div>
+        <div id="night-tasks-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- VIEW: WORK LOG HISTORY -->
+      <section id="view-log" class="tab-view hidden space-y-5">
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Hours Today</p>
+            <p id="log-stat-today" class="text-2xl font-bold mt-1.5 tabular-nums text-indigo-600 dark:text-indigo-400">0h 0m</p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Overtime Today</p>
+            <p id="log-stat-overtime-today" class="text-2xl font-bold mt-1.5 tabular-nums text-amber-600 dark:text-amber-400">0h 0m</p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">This Week (7 Days)</p>
+            <p id="log-stat-week" class="text-2xl font-bold mt-1.5 tabular-nums text-slate-900 dark:text-white">0h 0m</p>
+          </div>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">All Time Total</p>
+            <p id="log-stat-all" class="text-2xl font-bold mt-1.5 tabular-nums text-emerald-600 dark:text-emerald-400">0h 0m</p>
+          </div>
+        </div>
+
+        <!-- Saved Sessions Table / List -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-lg font-bold">Saved Work Sessions</h2>
+              <p class="text-sm text-slate-500 dark:text-slate-400">Stored securely in your browser's local memory. Sessions over 9 hours highlight overtime.</p>
+            </div>
+            <span id="log-session-count" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">0 sessions</span>
+          </div>
+
+          <div id="work-log-list" class="space-y-3"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Reusable Work Timer Card Template (Moved dynamically between Today and Office views) -->
+  <div id="work-timer-card" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm flex flex-col justify-between h-full">
+    <div>
+      <!-- Header Row -->
+      <div class="flex items-center justify-between gap-2 mb-4">
+        <div class="flex items-center gap-2.5">
+          <span id="timer-status-dot" class="w-3 h-3 rounded-full bg-slate-300 dark:bg-slate-600 shrink-0"></span>
+          <h2 class="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100">Office Work Timer</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="hidden sm:inline-block text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">9h Target</span>
+          <span id="timer-status-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">Idle</span>
+        </div>
+      </div>
+
+      <!-- Large Live Digital Display -->
+      <div class="p-4 sm:p-6 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 text-center">
+        <div id="timer-display" class="text-4xl sm:text-5xl font-extrabold tracking-tight tabular-nums text-slate-900 dark:text-white leading-none">00:00:00</div>
+
+        <!-- Live Overtime Badge (visible only when elapsed > 9h) -->
+        <div id="timer-overtime-badge" class="hidden mt-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-300 border border-amber-300/80 dark:border-amber-500/30 text-sm font-bold tabular-nums shadow-sm">
+          <svg class="w-4 h-4 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span id="timer-overtime-text">+00:00:00 Overtime</span>
+        </div>
+
+        <p id="timer-started-at-label" class="text-sm text-slate-600 dark:text-slate-400 mt-3 font-medium">
+          Click <strong class="text-slate-800 dark:text-slate-200">Start Work Timer</strong> to track your 9-hour shift
+        </p>
+
+        <!-- Clean Shift Schedule Strip (Started & 9h Target End) -->
+        <div id="timer-schedule-strip" class="hidden mt-4 grid grid-cols-2 gap-3 text-left">
+          <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
+            <p class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wide">Started</p>
+            <p id="timer-start-time-value" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white mt-0.5 tabular-nums">--:--</p>
+          </div>
+          <div class="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-500/10 border border-indigo-200/70 dark:border-indigo-500/25">
+            <p class="text-xs font-medium text-indigo-700 dark:text-indigo-300 uppercase tracking-wide">9h Target End</p>
+            <p id="timer-end-time-value" class="text-base sm:text-lg font-bold text-indigo-900 dark:text-indigo-200 mt-0.5 tabular-nums">--:--</p>
+          </div>
+        </div>
+
+        <!-- 9-Hour Shift Progress Bar -->
+        <div id="timer-progress-container" class="hidden mt-4 text-left">
+          <div class="flex items-center justify-between gap-2 text-sm mb-1.5">
+            <span id="timer-progress-percent" class="font-semibold text-slate-700 dark:text-slate-200 tabular-nums">0% of 9h shift</span>
+            <span id="timer-remaining-label" class="font-semibold text-indigo-600 dark:text-indigo-400 tabular-nums">9h 0m left</span>
+          </div>
+          <div class="w-full h-3 bg-slate-200/80 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div id="timer-progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Two Distinct Action Buttons: Start and End & Save -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+      <button id="btn-start-timer" onclick="startWorkTimer()" class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 disabled:cursor-not-allowed active:scale-[0.98] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition-all">
+        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        Start Work Timer
+      </button>
+
+      <button id="btn-end-timer" onclick="endAndSaveWorkTimer()" disabled class="w-full py-3.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 disabled:cursor-not-allowed active:scale-[0.98] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition-all">
+        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>
+        End &amp; Save Work Timer
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-2 flex items-center justify-around">
+    <button data-tab="today" onclick="switchTab('today')" class="mobile-tab-btn flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-[11px] font-medium transition-colors">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+      <span>Today</span>
+    </button>
+    <button data-tab="morning" onclick="switchTab('morning')" class="mobile-tab-btn flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-[11px] font-medium transition-colors">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+      <span>Morning</span>
+    </button>
+    <button data-tab="office" onclick="switchTab('office')" class="mobile-tab-btn flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-[11px] font-medium transition-colors">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+      <span>Office</span>
+    </button>
+    <button data-tab="night" onclick="switchTab('night')" class="mobile-tab-btn flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-[11px] font-medium transition-colors">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+      <span>Night</span>
+    </button>
+    <button data-tab="log" onclick="switchTab('log')" class="mobile-tab-btn flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-[11px] font-medium transition-colors">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
+      <span>Log</span>
+    </button>
+  </nav>
+
+  <!-- Add / Edit Task Modal -->
+  <div id="task-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden my-auto">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+        <h3 id="modal-title" class="text-lg font-bold">Add New Task</h3>
+        <button onclick="closeTaskModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="task-form" onsubmit="handleSaveTask(event)" class="p-5 space-y-4">
+        <input type="hidden" id="task-id-input" />
+
+        <div>
+          <label for="task-title-input" class="block text-sm font-medium mb-1.5">Task Title *</label>
+          <input type="text" id="task-title-input" required placeholder="e.g. Review daily shoot checklist" class="w-full px-3.5 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-base sm:text-sm" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="task-category-input" class="block text-sm font-medium mb-1.5">Category</label>
+            <select id="task-category-input" class="w-full px-3.5 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-base sm:text-sm">
+              <option value="morning">Morning Routine</option>
+              <option value="office">Office Work</option>
+              <option value="night">Night Routine</option>
+            </select>
+          </div>
+          <div>
+            <label for="task-time-input" class="block text-sm font-medium mb-1.5">Time / Note (Optional)</label>
+            <input type="text" id="task-time-input" placeholder="e.g. 07:30 AM or 30m" class="w-full px-3.5 py-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-base sm:text-sm" />
+          </div>
+        </div>
+
+        <!-- Schedule Date & Time (Optional Future Task) -->
+        <div class="p-3.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-500/10 border border-indigo-200/80 dark:border-indigo-500/20 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+              </svg>
+              <span class="text-sm font-semibold text-indigo-900 dark:text-indigo-200">Schedule Date &amp; Time</span>
+            </div>
+            <span class="text-[11px] font-medium text-indigo-700/80 dark:text-indigo-300/80">Optional</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="task-date-input" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Future Date</label>
+              <input type="date" id="task-date-input" class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-indigo-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-base sm:text-sm text-slate-900 dark:text-slate-100" />
+            </div>
+            <div>
+              <label for="task-due-time-input" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Time</label>
+              <input type="time" id="task-due-time-input" class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-indigo-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-base sm:text-sm text-slate-900 dark:text-slate-100" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Make Daily Task Toggle -->
+        <label class="flex items-start gap-3 p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-500/10 border border-amber-200/80 dark:border-amber-500/20 cursor-pointer">
+          <input type="checkbox" id="task-daily-input" class="mt-0.5 w-5 h-5 sm:w-4 sm:h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300" />
+          <div>
+            <span class="block text-sm font-semibold text-amber-900 dark:text-amber-300">Make this a Daily Task</span>
+            <span class="block text-xs text-amber-700/80 dark:text-amber-400/80">Shows on the Today overview page and resets automatically each day.</span>
+          </div>
+        </label>
+
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button type="button" onclick="closeTaskModal()" class="px-4 py-3 sm:py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Cancel</button>
+          <button type="submit" class="px-5 py-3 sm:py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-colors">Save Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- iOS Safari / Android / PC Install Instructions Modal -->
+  <div id="ios-install-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+          </div>
+          <h3 class="text-base font-bold">How to Add to Home Screen</h3>
+        </div>
+        <button onclick="closeIosInstallModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Platform Tabs: Android / iPhone / PC -->
+      <div class="px-5 pt-4">
+        <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+          <button type="button" data-install-tab="android" onclick="switchInstallGuideTab('android')" class="install-guide-tab py-1.5 rounded-lg text-xs font-semibold transition-all">Android</button>
+          <button type="button" data-install-tab="ios" onclick="switchInstallGuideTab('ios')" class="install-guide-tab py-1.5 rounded-lg text-xs font-semibold transition-all">iPhone</button>
+          <button type="button" data-install-tab="pc" onclick="switchInstallGuideTab('pc')" class="install-guide-tab py-1.5 rounded-lg text-xs font-semibold transition-all">PC Desktop</button>
+        </div>
+      </div>
+
+      <div class="p-5 space-y-4 text-sm text-slate-600 dark:text-slate-300">
+        <!-- Android Chrome Guide -->
+        <div id="install-panel-android" class="install-guide-panel hidden space-y-3">
+          <p>Install <strong>DayFlow</strong> on your Android phone using <strong>Chrome</strong>:</p>
+          <ol class="space-y-3">
+            <li class="flex items-start gap-3">
+              <span class="w-6 h-6 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+              <span>Tap the <strong>three-dot menu (⋮)</strong> in the top-right corner of Chrome.</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="w-6 h-6 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+              <span>Select <strong>"Add to Home screen"</strong> or <strong>"Install app"</strong>.</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="w-6 h-6 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+              <span>Tap <strong>Add / Install</strong> to place the DayFlow shortcut on your home screen.</span>
+            </li>
+          </ol>
+        </div>
+
+        <!-- iPhone iOS Safari Guide -->
+        <div id="install-panel-ios" class="install-guide-panel hidden space-y-3">
+          <p>Add <strong>DayFlow</strong> to your iPhone or iPad using <strong>Safari</strong>:</p>
+          <ol class="space-y-3">
+            <li class="flex items-start gap-3">
+              <span class="w-6 h-6 rounded-full bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+              <span>Tap the <strong>Share</strong> button <svg class="w-4 h-4 inline-block -mt-0.5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8m-4-6l-4-4-4 4m4-4v13"/></svg> at the bottom of Safari.</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="w-6 h-6 rounded-full bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+              <span>Scroll down and select <strong>"Add to Home Screen"</strong>.</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="w-6 h-6 rounded-full bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+              <span>Tap <strong>Add</strong> in the top-right corner to launch it like a native app.</span>
+            </li>
+          </ol>
+        </div>
+
+        <!-- PC Desktop Chrome / Edge Guide -->
+        <div id="install-panel-pc" class="install-guide-panel hidden space-y-3">
+          <p>Install <strong>DayFlow</strong> as a desktop shortcut in <strong>Chrome</strong> or <strong>Edge</strong>:</p>
+          <ol class="space-y-3">
+            <li class="flex items-start gap-3">
+              <span class="w-6 h-6 rounded-full bg-violet-100 dark:bg-violet-500/20 text-violet-700 dark:text-violet-300 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+              <span>Click the <strong>Install icon</strong> in the right side of the address bar, or open the browser menu (<strong>⋮</strong>).</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="w-6 h-6 rounded-full bg-violet-100 dark:bg-violet-500/20 text-violet-700 dark:text-violet-300 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+              <span>Choose <strong>"Install DayFlow"</strong> or <strong>"Save and share &rarr; Create shortcut…"</strong>.</span>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="w-6 h-6 rounded-full bg-violet-100 dark:bg-violet-500/20 text-violet-700 dark:text-violet-300 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+              <span>Click <strong>Install / Create</strong> to open DayFlow in its own standalone window.</span>
+            </li>
+          </ol>
+        </div>
+
+        <div class="pt-2">
+          <button onclick="closeIosInstallModal()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition-colors">Got it</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden File Input for JSON Backup Import -->
+  <input type="file" id="import-file-input" accept=".json,application/json" class="hidden" onchange="handleImportFileSelected(event)" />
+
+  <!-- Backup / Data Management Modal (Export & Import JSON) -->
+  <div id="data-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-indigo-100 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/>
+            </svg>
+          </div>
+          <h3 class="text-base font-bold">Backup &amp; Restore Data</h3>
+        </div>
+        <button onclick="closeDataModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <p class="text-sm text-slate-600 dark:text-slate-300">
+          Save a copy of all your tasks, daily routines, work timer logs, and preferences as a JSON file, or restore a previous backup.
+        </p>
+
+        <!-- Current Data Summary -->
+        <div class="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+          <div>
+            <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Saved Tasks</p>
+            <p id="data-modal-task-count" class="text-lg font-bold text-slate-900 dark:text-white mt-0.5 tabular-nums">0</p>
+          </div>
+          <div>
+            <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Work Sessions</p>
+            <p id="data-modal-log-count" class="text-lg font-bold text-slate-900 dark:text-white mt-0.5 tabular-nums">0</p>
+          </div>
+        </div>
+
+        <!-- Primary Actions: Export & Import -->
+        <div id="data-modal-actions" class="space-y-2.5">
+          <button type="button" onclick="exportBackupData()" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+            </svg>
+            Export Data (JSON)
+          </button>
+
+          <button type="button" onclick="triggerImportFile()" class="w-full py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 active:scale-[0.98] text-slate-800 dark:text-slate-100 font-semibold text-sm flex items-center justify-center gap-2 border border-slate-200 dark:border-slate-700 transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+            </svg>
+            Import Data (JSON)
+          </button>
+        </div>
+
+        <!-- Inline Import Preview & Confirmation Panel -->
+        <div id="import-confirm-panel" class="hidden p-4 rounded-xl bg-amber-50/90 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 space-y-3">
+          <div class="flex items-start gap-2.5">
+            <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+            </svg>
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-amber-900 dark:text-amber-200">Confirm Data Restore</p>
+              <p id="import-preview-text" class="text-xs text-amber-800/90 dark:text-amber-300/90 mt-1"></p>
+            </div>
+          </div>
+          <div class="flex items-center justify-end gap-2 pt-1">
+            <button type="button" onclick="cancelImport()" class="px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-amber-100 dark:hover:bg-slate-800 transition-colors">Cancel</button>
+            <button type="button" onclick="confirmImportData()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition-colors">Replace all data</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Logic -->
+  <script>
+    // =========================================================================
+    // CONSTANTS, STORAGE KEYS & INITIAL STATE
+    // =========================================================================
+    const WORK_TARGET_SECONDS = 9 * 3600; // 9 hours = 32,400 seconds
+
+    const STORAGE_KEYS = {
+      TASKS: 'dayflow_tasks_v1',
+      WORK_LOGS: 'dayflow_work_logs_v1',
+      ACTIVE_TIMER: 'dayflow_active_timer_v1',
+      LAST_DATE: 'dayflow_last_date_v1',
+      THEME: 'dayflow_theme_v1',
+      INSTALL_DISMISSED: 'dayflow_install_dismissed_v1'
+    };
+
+    const DEFAULT_TASKS = [
+      { id: 't1', title: 'Wake up & hydrate', category: 'morning', note: '1 glass water', isDaily: true, completed: false },
+      { id: 't2', title: 'Light exercise / stretch', category: 'morning', note: '15–20 mins', isDaily: true, completed: false },
+      { id: 't3', title: 'Review daily shoot/edit checklist', category: 'office', note: 'Start of shift', isDaily: true, completed: false },
+      { id: 't4', title: 'Focus editing block', category: 'office', note: 'Deep work', isDaily: false, completed: false },
+      { id: 't5', title: "Plan tomorrow's schedule", category: 'night', note: 'Top 3 priorities', isDaily: true, completed: false },
+      { id: 't6', title: 'Read or wind down', category: 'night', note: 'No screens', isDaily: false, completed: false }
+    ];
+
+    let tasks = [];
+    let workLogs = [];
+    let activeTimer = null; // { startTimestamp: number }
+    let timerInterval = null;
+    let currentTab = 'today';
+
+    // =========================================================================
+    // DATE & TIME UTILITIES
+    // =========================================================================
+    function getTodayDateString() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getDateStringOffset(daysOffset) {
+      const dt = new Date();
+      dt.setDate(dt.getDate() + daysOffset);
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const d = String(dt.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDisplayDate() {
+      const now = new Date();
+      return now.toLocaleDateString(undefined, {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric'
+      });
+    }
+
+    // Format HH:MM (24h) into readable 12h time (e.g., "10:30 AM")
+    function formatDueTimeReadable(timeStr) {
+      if (!timeStr) return '';
+      const parts = timeStr.split(':');
+      if (parts.length < 2) return timeStr;
+      const h = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10);
+      if (Number.isNaN(h) || Number.isNaN(m)) return timeStr;
+      const d = new Date();
+      d.setHours(h, m, 0, 0);
+      return d.toLocaleTimeString(undefined, {
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true
+      });
+    }
+
+    // Format YYYY-MM-DD and optional HH:MM cleanly (e.g., "Tomorrow • 10:30 AM" or "Jan 5, 2027 • 02:00 PM")
+    function formatScheduleBadgeText(dueDate, dueTime) {
+      if (!dueDate && !dueTime) return '';
+      let dateLabel = '';
+      if (dueDate) {
+        const todayStr = getTodayDateString();
+        const tomorrowStr = getDateStringOffset(1);
+        if (dueDate === todayStr) {
+          dateLabel = 'Today';
+        } else if (dueDate === tomorrowStr) {
+          dateLabel = 'Tomorrow';
+        } else {
+          const [y, m, d] = dueDate.split('-').map(Number);
+          if (y && m && d) {
+            const dt = new Date(y, m - 1, d);
+            dateLabel = dt.toLocaleDateString(undefined, {
+              month: 'short',
+              day: 'numeric',
+              year: 'numeric'
+            });
+          } else {
+            dateLabel = dueDate;
+          }
+        }
+      }
+      const timeLabel = dueTime ? formatDueTimeReadable(dueTime) : '';
+      if (dateLabel && timeLabel) return `${dateLabel} • ${timeLabel}`;
+      return dateLabel || timeLabel;
+    }
+
+    // Clean 12-hour format without distracting seconds (e.g., "09:16 AM", "06:16 PM")
+    function formatTimeShort(timestamp) {
+      return new Date(timestamp).toLocaleTimeString(undefined, {
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true
+      });
+    }
+
+    function formatTimeClock(timestamp) {
+      return new Date(timestamp).toLocaleTimeString(undefined, {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+    }
+
+    function formatDurationHMS(totalSeconds) {
+      const sec = Math.max(0, Math.floor(totalSeconds));
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function formatDurationHuman(totalSeconds) {
+      const sec = Math.max(0, Math.floor(totalSeconds));
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      if (h === 0 && m === 0 && sec > 0) return `${sec}s`;
+      return `${h}h ${m}m`;
+    }
+
+    // =========================================================================
+    // LOCALSTORAGE & DAILY RESET
+    // =========================================================================
+    function loadState() {
+      try {
+        const storedTasks = localStorage.getItem(STORAGE_KEYS.TASKS);
+        tasks = storedTasks ? JSON.parse(storedTasks) : [...DEFAULT_TASKS];
+        if (!storedTasks) saveTasks();
+
+        const storedLogs = localStorage.getItem(STORAGE_KEYS.WORK_LOGS);
+        workLogs = storedLogs ? JSON.parse(storedLogs) : [];
+
+        const storedTimer = localStorage.getItem(STORAGE_KEYS.ACTIVE_TIMER);
+        activeTimer = storedTimer ? JSON.parse(storedTimer) : null;
+
+        // Check if it's a new calendar day -> reset completion status of Daily Tasks
+        const todayStr = getTodayDateString();
+        const lastDate = localStorage.getItem(STORAGE_KEYS.LAST_DATE);
+        if (lastDate && lastDate !== todayStr) {
+          let resetCount = 0;
+          tasks = tasks.map(t => {
+            if (t.isDaily && t.completed) {
+              resetCount++;
+              return { ...t, completed: false };
+            }
+            return t;
+          });
+          if (resetCount > 0) {
+            saveTasks();
+            showToast(`New day! ${resetCount} daily task(s) reset.`, 'info');
+          }
+        }
+        localStorage.setItem(STORAGE_KEYS.LAST_DATE, todayStr);
+      } catch (err) {
+        console.error('Error loading state:', err);
+        tasks = [...DEFAULT_TASKS];
+        workLogs = [];
+        activeTimer = null;
+      }
+    }
+
+    function saveTasks() {
+      localStorage.setItem(STORAGE_KEYS.TASKS, JSON.stringify(tasks));
+    }
+
+    function saveWorkLogs() {
+      localStorage.setItem(STORAGE_KEYS.WORK_LOGS, JSON.stringify(workLogs));
+    }
+
+    function saveActiveTimer() {
+      if (activeTimer) {
+        localStorage.setItem(STORAGE_KEYS.ACTIVE_TIMER, JSON.stringify(activeTimer));
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.ACTIVE_TIMER);
+      }
+    }
+
+    // =========================================================================
+    // THEME HANDLING
+    // =========================================================================
+    function initTheme() {
+      const saved = localStorage.getItem(STORAGE_KEYS.THEME);
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const isDark = saved ? saved === 'dark' : prefersDark;
+      applyTheme(isDark);
+    }
+
+    function applyTheme(isDark) {
+      const root = document.documentElement;
+      const iconSun = document.getElementById('icon-sun');
+      const iconMoon = document.getElementById('icon-moon');
+      const metaTheme = document.getElementById('meta-theme-color');
+      if (isDark) {
+        root.classList.add('dark');
+        iconSun.classList.remove('hidden');
+        iconMoon.classList.add('hidden');
+        if (metaTheme) metaTheme.setAttribute('content', '#020617');
+      } else {
+        root.classList.remove('dark');
+        iconSun.classList.add('hidden');
+        iconMoon.classList.remove('hidden');
+        if (metaTheme) metaTheme.setAttribute('content', '#4f46e5');
+      }
+      localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light');
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.contains('dark');
+      applyTheme(!isDark);
+    }
+
+    // =========================================================================
+    // NAVIGATION & TABS
+    // =========================================================================
+    function switchTab(tabId) {
+      currentTab = tabId;
+
+      // Hide all views, show selected
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+      const targetView = document.getElementById(`view-${tabId}`);
+      if (targetView) targetView.classList.remove('hidden');
+
+      // Move the single reusable Work Timer Card into the appropriate slot
+      const timerCard = document.getElementById('work-timer-card');
+      if (tabId === 'today') {
+        document.getElementById('timer-card-today-slot').appendChild(timerCard);
+      } else if (tabId === 'office') {
+        document.getElementById('timer-card-office-slot').appendChild(timerCard);
+      }
+
+      // Update Desktop nav button styles
+      document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tabId;
+        btn.className = isActive
+          ? 'nav-tab-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 bg-indigo-600 text-white shadow-sm'
+          : 'nav-tab-btn px-4 py-2 rounded-xl text-sm font-medium transition-all flex items-center gap-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
+      });
+
+      // Update Mobile nav button styles
+      document.querySelectorAll('.mobile-tab-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tabId;
+        btn.className = isActive
+          ? 'mobile-tab-btn flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-500/10'
+          : 'mobile-tab-btn flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-[11px] font-medium text-slate-500 dark:text-slate-400';
+      });
+
+      renderAll();
+    }
+
+    // =========================================================================
+    // WORK TIMER LOGIC (9-HOUR TARGET & OVERTIME)
+    // =========================================================================
+    function startWorkTimer() {
+      if (activeTimer) return;
+      const startTs = Date.now();
+      activeTimer = { startTimestamp: startTs };
+      saveActiveTimer();
+      updateTimerUI();
+      startTimerLoop();
+      const targetEndTs = startTs + WORK_TARGET_SECONDS * 1000;
+      showToast(`Started! 9h target end: ${formatTimeShort(targetEndTs)}`, 'success');
+    }
+
+    function endAndSaveWorkTimer() {
+      if (!activeTimer) return;
+      const endTimestamp = Date.now();
+      const durationSeconds = Math.max(1, Math.floor((endTimestamp - activeTimer.startTimestamp) / 1000));
+      const overtimeSeconds = Math.max(0, durationSeconds - WORK_TARGET_SECONDS);
+
+      const newSession = {
+        id: 'log_' + Date.now(),
+        date: getTodayDateString(),
+        startTime: activeTimer.startTimestamp,
+        endTime: endTimestamp,
+        durationSeconds,
+        overtimeSeconds
+      };
+
+      workLogs.unshift(newSession);
+      saveWorkLogs();
+
+      activeTimer = null;
+      saveActiveTimer();
+      stopTimerLoop();
+      updateTimerUI();
+      renderWorkLogs();
+      renderProgress();
+
+      const otMsg = overtimeSeconds > 0 ? ` (+${formatDurationHuman(overtimeSeconds)} OT)` : '';
+      showToast(`Work session saved (${formatDurationHMS(durationSeconds)}${otMsg})!`, 'success');
+    }
+
+    function deleteWorkLog(id) {
+      workLogs = workLogs.filter(log => log.id !== id);
+      saveWorkLogs();
+      renderWorkLogs();
+      renderProgress();
+      showToast('Work session removed.', 'info');
+    }
+
+    function startTimerLoop() {
+      stopTimerLoop();
+      timerInterval = setInterval(() => {
+        if (!activeTimer) return;
+        updateTimerUI();
+      }, 1000);
+    }
+
+    function stopTimerLoop() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function updateTimerUI() {
+      const btnStart = document.getElementById('btn-start-timer');
+      const btnEnd = document.getElementById('btn-end-timer');
+      const display = document.getElementById('timer-display');
+      const startedLabel = document.getElementById('timer-started-at-label');
+      const statusDot = document.getElementById('timer-status-dot');
+      const statusBadge = document.getElementById('timer-status-badge');
+      const scheduleStrip = document.getElementById('timer-schedule-strip');
+      const startTimeVal = document.getElementById('timer-start-time-value');
+      const endTimeVal = document.getElementById('timer-end-time-value');
+      const progressContainer = document.getElementById('timer-progress-container');
+      const progressPercent = document.getElementById('timer-progress-percent');
+      const remainingLabel = document.getElementById('timer-remaining-label');
+      const progressBar = document.getElementById('timer-progress-bar');
+      const overtimeBadge = document.getElementById('timer-overtime-badge');
+      const overtimeText = document.getElementById('timer-overtime-text');
+
+      if (activeTimer) {
+        btnStart.disabled = true;
+        btnEnd.disabled = false;
+
+        const elapsed = Math.max(0, Math.floor((Date.now() - activeTimer.startTimestamp) / 1000));
+        const targetEndTs = activeTimer.startTimestamp + WORK_TARGET_SECONDS * 1000;
+        const pct = Math.min(100, (elapsed / WORK_TARGET_SECONDS) * 100);
+        const remaining = WORK_TARGET_SECONDS - elapsed;
+        const isOvertime = elapsed > WORK_TARGET_SECONDS;
+
+        display.textContent = formatDurationHMS(elapsed);
+
+        // Show clean Started & 9h Target End schedule strip
+        scheduleStrip.classList.remove('hidden');
+        startTimeVal.textContent = formatTimeShort(activeTimer.startTimestamp);
+        endTimeVal.textContent = formatTimeShort(targetEndTs);
+
+        // Show 9-hour progress bar
+        progressContainer.classList.remove('hidden');
+        progressPercent.textContent = `${Math.floor(pct)}% of 9h shift`;
+        progressBar.style.width = `${pct}%`;
+
+        if (isOvertime) {
+          const overtimeSeconds = elapsed - WORK_TARGET_SECONDS;
+          overtimeBadge.classList.remove('hidden');
+          overtimeText.textContent = `+${formatDurationHMS(overtimeSeconds)} Overtime`;
+
+          statusDot.className = 'w-3 h-3 rounded-full bg-amber-500 animate-live-pulse shrink-0';
+          statusBadge.textContent = 'Overtime';
+          statusBadge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300';
+
+          progressBar.className = 'h-full bg-gradient-to-r from-amber-500 to-orange-500 rounded-full transition-all duration-500';
+          remainingLabel.textContent = '9h goal reached!';
+          remainingLabel.className = 'font-semibold text-amber-600 dark:text-amber-400 tabular-nums';
+
+          startedLabel.textContent = `Working beyond 9h target (ended at ${formatTimeShort(targetEndTs)})`;
+        } else {
+          overtimeBadge.classList.add('hidden');
+
+          statusDot.className = 'w-3 h-3 rounded-full bg-emerald-500 animate-live-pulse shrink-0';
+          statusBadge.textContent = 'Running';
+          statusBadge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300';
+
+          progressBar.className = 'h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full transition-all duration-500';
+          remainingLabel.textContent = remaining > 0 ? `${formatDurationHuman(remaining)} left` : '9h goal reached!';
+          remainingLabel.className = 'font-semibold text-indigo-600 dark:text-indigo-400 tabular-nums';
+
+          startedLabel.textContent = `Shift in progress — target end ${formatTimeShort(targetEndTs)}`;
+        }
+      } else {
+        btnStart.disabled = false;
+        btnEnd.disabled = true;
+        display.textContent = '00:00:00';
+        startedLabel.innerHTML = 'Click <strong class="text-slate-800 dark:text-slate-200">Start Work Timer</strong> to track your 9-hour shift';
+        statusDot.className = 'w-3 h-3 rounded-full bg-slate-300 dark:bg-slate-600 shrink-0';
+        statusBadge.textContent = 'Idle';
+        statusBadge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
+        scheduleStrip.classList.add('hidden');
+        progressContainer.classList.add('hidden');
+        overtimeBadge.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // WORK LOG CALCULATIONS
+    // =========================================================================
+    function getWorkTotals() {
+      const todayStr = getTodayDateString();
+      const sevenDaysAgo = Date.now() - (7 * 24 * 60 * 60 * 1000);
+
+      let todaySec = 0;
+      let overtimeTodaySec = 0;
+      let weekSec = 0;
+      let allSec = 0;
+
+      for (const log of workLogs) {
+        const ot = typeof log.overtimeSeconds === 'number'
+          ? log.overtimeSeconds
+          : Math.max(0, (log.durationSeconds || 0) - WORK_TARGET_SECONDS);
+
+        allSec += log.durationSeconds;
+        if (log.date === todayStr) {
+          todaySec += log.durationSeconds;
+          overtimeTodaySec += ot;
+        }
+        if (log.startTime >= sevenDaysAgo) weekSec += log.durationSeconds;
+      }
+
+      return { todaySec, overtimeTodaySec, weekSec, allSec };
+    }
+
+    // =========================================================================
+    // TASK CRUD OPERATIONS
+    // =========================================================================
+    function openTaskModal(defaultCategory = null, defaultDaily = false, focusFutureDate = false) {
+      const modal = document.getElementById('task-modal');
+      document.getElementById('modal-title').textContent = focusFutureDate ? 'Schedule Future Task' : 'Add New Task';
+      document.getElementById('task-id-input').value = '';
+      document.getElementById('task-title-input').value = '';
+      document.getElementById('task-category-input').value = defaultCategory || (['morning', 'office', 'night'].includes(currentTab) ? currentTab : 'morning');
+      document.getElementById('task-time-input').value = '';
+      document.getElementById('task-date-input').value = focusFutureDate ? getDateStringOffset(1) : '';
+      document.getElementById('task-due-time-input').value = '';
+      document.getElementById('task-daily-input').checked = Boolean(defaultDaily);
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => {
+        const targetEl = focusFutureDate
+          ? document.getElementById('task-date-input')
+          : document.getElementById('task-title-input');
+        if (targetEl) targetEl.focus();
+      }, 50);
+    }
+
+    function openEditTaskModal(id) {
+      const task = tasks.find(t => t.id === id);
+      if (!task) return;
+      const modal = document.getElementById('task-modal');
+      document.getElementById('modal-title').textContent = 'Edit Task';
+      document.getElementById('task-id-input').value = task.id;
+      document.getElementById('task-title-input').value = task.title;
+      document.getElementById('task-category-input').value = task.category;
+      document.getElementById('task-time-input').value = task.note || '';
+      document.getElementById('task-date-input').value = task.dueDate || '';
+      document.getElementById('task-due-time-input').value = task.dueTime || '';
+      document.getElementById('task-daily-input').checked = Boolean(task.isDaily);
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeTaskModal() {
+      const modal = document.getElementById('task-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleSaveTask(e) {
+      e.preventDefault();
+      const id = document.getElementById('task-id-input').value;
+      const title = document.getElementById('task-title-input').value.trim();
+      const category = document.getElementById('task-category-input').value;
+      const note = document.getElementById('task-time-input').value.trim();
+      const dueDate = document.getElementById('task-date-input').value.trim();
+      const dueTime = document.getElementById('task-due-time-input').value.trim();
+      const isDaily = document.getElementById('task-daily-input').checked;
+
+      if (!title) return;
+
+      if (id) {
+        tasks = tasks.map(t => t.id === id ? { ...t, title, category, note, dueDate, dueTime, isDaily } : t);
+        showToast('Task updated.', 'info');
+      } else {
+        tasks.push({
+          id: 't_' + Date.now(),
+          title,
+          category,
+          note,
+          dueDate,
+          dueTime,
+          isDaily,
+          completed: false
+        });
+        showToast(dueDate ? 'Future task scheduled!' : 'Task added!', 'success');
+      }
+
+      saveTasks();
+      closeTaskModal();
+      renderAll();
+    }
+
+    function toggleTaskCompleted(id) {
+      tasks = tasks.map(t => t.id === id ? { ...t, completed: !t.completed } : t);
+      saveTasks();
+      renderAll();
+    }
+
+    function toggleTaskDaily(id) {
+      const task = tasks.find(t => t.id === id);
+      if (!task) return;
+      task.isDaily = !task.isDaily;
+      saveTasks();
+      renderAll();
+      showToast(task.isDaily ? 'Added to Daily Tasks (Home Page).' : 'Removed from Daily Tasks.', 'info');
+    }
+
+    function deleteTask(id) {
+      tasks = tasks.filter(t => t.id !== id);
+      saveTasks();
+      renderAll();
+      showToast('Task deleted.', 'info');
+    }
+
+    // =========================================================================
+    // RENDERING
+    // =========================================================================
+    function getCategoryBadge(category) {
+      if (category === 'morning') {
+        return `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">Morning</span>`;
+      }
+      if (category === 'office') {
+        return `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-300">Office</span>`;
+      }
+      return `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 dark:bg-purple-500/20 dark:text-purple-300">Night</span>`;
+    }
+
+    function getScheduleBadge(task) {
+      const label = formatScheduleBadgeText(task.dueDate, task.dueTime);
+      if (!label) return '';
+      return `
+        <span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-300 tabular-nums">
+          <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+          </svg>
+          <span>${escapeHtml(label)}</span>
+        </span>
+      `;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function createTaskItemHTML(task, showCategoryBadge = false) {
+      return `
+        <div class="group flex items-start sm:items-center justify-between gap-3 p-3.5 rounded-xl border transition-all ${
+          task.completed
+            ? 'bg-slate-50/70 dark:bg-slate-900/40 border-slate-200/70 dark:border-slate-800/70 opacity-75'
+            : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-700/80 hover:border-indigo-300 dark:hover:border-indigo-500/50'
+        }">
+          <div class="flex items-start gap-3 flex-1 min-w-0 cursor-pointer" onclick="toggleTaskCompleted('${task.id}')">
+            <button type="button" aria-label="Toggle task complete" class="mt-0.5 w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition-colors ${
+              task.completed
+                ? 'bg-emerald-500 border-emerald-500 text-white'
+                : 'border-slate-300 dark:border-slate-600 hover:border-indigo-500'
+            }">
+              ${task.completed ? `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>` : ''}
+            </button>
+            <div class="min-w-0 flex-1">
+              <p class="text-sm font-medium break-words ${task.completed ? 'line-through text-slate-500 dark:text-slate-400' : 'text-slate-800 dark:text-slate-100'}">${escapeHtml(task.title)}</p>
+              <div class="flex flex-wrap items-center gap-2 mt-1">
+                ${showCategoryBadge ? getCategoryBadge(task.category) : ''}
+                ${getScheduleBadge(task)}
+                ${task.note ? `<span class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(task.note)}</span>` : ''}
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1 shrink-0">
+            <!-- Toggle Daily Task Star -->
+            <button onclick="toggleTaskDaily('${task.id}')" title="${task.isDaily ? 'Remove from Daily Tasks' : 'Make Daily Task'}" class="p-2 rounded-lg transition-colors ${
+              task.isDaily
+                ? 'text-amber-500 bg-amber-50 dark:bg-amber-500/15'
+                : 'text-slate-400 hover:text-amber-500 hover:bg-slate-100 dark:hover:bg-slate-700'
+            }">
+              <svg class="w-4 h-4" fill="${task.isDaily ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
+              </svg>
+            </button>
+
+            <!-- Edit -->
+            <button onclick="openEditTaskModal('${task.id}')" title="Edit task" class="p-2 rounded-lg text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+            </button>
+
+            <!-- Delete -->
+            <button onclick="deleteTask('${task.id}')" title="Delete task" class="p-2 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTaskLists() {
+      const dailyTasks = tasks.filter(t => t.isDaily);
+      const upcomingTasks = tasks
+        .filter(t => Boolean(t.dueDate))
+        .sort((a, b) => {
+          const keyA = `${a.dueDate}T${a.dueTime || '23:59'}`;
+          const keyB = `${b.dueDate}T${b.dueTime || '23:59'}`;
+          return keyA.localeCompare(keyB);
+        });
+      const morningTasks = tasks.filter(t => t.category === 'morning');
+      const officeTasks = tasks.filter(t => t.category === 'office');
+      const nightTasks = tasks.filter(t => t.category === 'night');
+
+      document.getElementById('daily-task-count-badge').textContent = dailyTasks.length;
+      document.getElementById('upcoming-task-count-badge').textContent = upcomingTasks.length;
+
+      const emptyMsg = (label) => `
+        <div class="text-center py-8 px-4 rounded-xl border border-dashed border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 text-sm">
+          ${label}
+        </div>`;
+
+      document.getElementById('daily-tasks-list').innerHTML = dailyTasks.length
+        ? dailyTasks.map(t => createTaskItemHTML(t, true)).join('')
+        : emptyMsg('No tasks marked as Daily Task yet. Star any task or click "New Daily Task".');
+
+      document.getElementById('upcoming-tasks-list').innerHTML = upcomingTasks.length
+        ? upcomingTasks.map(t => createTaskItemHTML(t, true)).join('')
+        : emptyMsg('No upcoming tasks scheduled yet. Click "+ Schedule Future Task" to pick a date and time.');
+
+      document.getElementById('morning-tasks-list').innerHTML = morningTasks.length
+        ? morningTasks.map(t => createTaskItemHTML(t, false)).join('')
+        : emptyMsg('No morning routine tasks yet.');
+
+      document.getElementById('office-tasks-list').innerHTML = officeTasks.length
+        ? officeTasks.map(t => createTaskItemHTML(t, false)).join('')
+        : emptyMsg('No office work tasks yet.');
+
+      document.getElementById('night-tasks-list').innerHTML = nightTasks.length
+        ? nightTasks.map(t => createTaskItemHTML(t, false)).join('')
+        : emptyMsg('No night routine tasks yet.');
+    }
+
+    function renderProgress() {
+      const dailyTasks = tasks.filter(t => t.isDaily);
+      const total = dailyTasks.length;
+      const done = dailyTasks.filter(t => t.completed).length;
+      const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+
+      document.getElementById('progress-percentage-badge').textContent = `${pct}%`;
+      document.getElementById('progress-subtitle').textContent = `${done} of ${total} daily tasks completed`;
+      document.getElementById('progress-bar-fill').style.width = `${pct}%`;
+
+      const { todaySec, allSec } = getWorkTotals();
+      document.getElementById('stat-hours-today-overview').textContent = formatDurationHuman(todaySec);
+      document.getElementById('stat-hours-total-overview').textContent = formatDurationHuman(allSec);
+    }
+
+    function renderWorkLogs() {
+      const { todaySec, overtimeTodaySec, weekSec, allSec } = getWorkTotals();
+      document.getElementById('log-stat-today').textContent = formatDurationHuman(todaySec);
+      document.getElementById('log-stat-overtime-today').textContent = overtimeTodaySec > 0 ? `+${formatDurationHuman(overtimeTodaySec)}` : '0h 0m';
+      document.getElementById('log-stat-week').textContent = formatDurationHuman(weekSec);
+      document.getElementById('log-stat-all').textContent = formatDurationHuman(allSec);
+      document.getElementById('log-session-count').textContent = `${workLogs.length} session${workLogs.length === 1 ? '' : 's'}`;
+
+      const listEl = document.getElementById('work-log-list');
+      if (workLogs.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-10 px-4 rounded-xl border border-dashed border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 text-sm">
+            No work sessions logged yet. Start the Office Work Timer and click "End &amp; Save" to record your hours.
+          </div>`;
+        return;
+      }
+
+      listEl.innerHTML = workLogs.map(log => {
+        const otSec = typeof log.overtimeSeconds === 'number'
+          ? log.overtimeSeconds
+          : Math.max(0, (log.durationSeconds || 0) - WORK_TARGET_SECONDS);
+
+        const otBadge = otSec > 0
+          ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold tabular-nums bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-300 border border-amber-300/70 dark:border-amber-500/30">+${formatDurationHuman(otSec)} OT</span>`
+          : '';
+
+        return `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70">
+          <div class="flex items-center gap-3.5">
+            <div class="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <div>
+              <p class="text-sm font-bold text-slate-900 dark:text-white">${log.date}</p>
+              <p class="text-sm text-slate-600 dark:text-slate-400 mt-0.5 tabular-nums">${formatTimeShort(log.startTime)} &rarr; ${formatTimeShort(log.endTime)}</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2.5">
+            <div class="flex items-center gap-2">
+              <span class="px-3 py-1 rounded-full text-sm font-bold tabular-nums bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">${formatDurationHMS(log.durationSeconds)}</span>
+              ${otBadge}
+            </div>
+            <button onclick="deleteWorkLog('${log.id}')" title="Delete session" class="p-2 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-white dark:hover:bg-slate-700 transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderAll() {
+      renderTaskLists();
+      renderProgress();
+      renderWorkLogs();
+      updateTimerUI();
+    }
+
+    // =========================================================================
+    // TOAST NOTIFICATIONS
+    // =========================================================================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = type === 'success'
+        ? 'bg-emerald-600 text-white'
+        : 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900';
+
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 transition-all duration-300 translate-y-[-8px] opacity-0 ${colors}`;
+      toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-[-8px]', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-[-8px]');
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    // =========================================================================
+    // PWA / ADD TO HOME SCREEN SUPPORT
+    // =========================================================================
+    let deferredInstallPrompt = null;
+
+    function isIosDevice() {
+      const ua = window.navigator.userAgent.toLowerCase();
+      return /iphone|ipad|ipod/.test(ua);
+    }
+
+    function isAndroidDevice() {
+      const ua = window.navigator.userAgent.toLowerCase();
+      return /android/.test(ua);
+    }
+
+    function isStandaloneMode() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    // Dynamically generate high-res PNG icons (192x192 & 512x512) using an offscreen Canvas
+    function generatePngIconDataUrl(size) {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+
+        // Rounded gradient background
+        const r = Math.round(size * 0.22);
+        const grad = ctx.createLinearGradient(0, 0, size, size);
+        grad.addColorStop(0, '#6366f1');
+        grad.addColorStop(1, '#7c3aed');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(r, 0);
+        ctx.lineTo(size - r, 0);
+        ctx.quadraticCurveTo(size, 0, size, r);
+        ctx.lineTo(size, size - r);
+        ctx.quadraticCurveTo(size, size, size - r, size);
+        ctx.lineTo(r, size);
+        ctx.quadraticCurveTo(0, size, 0, size - r);
+        ctx.lineTo(0, r);
+        ctx.quadraticCurveTo(0, 0, r, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        // Outer clock circle
+        const cx = size / 2;
+        const cy = size / 2;
+        ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+        ctx.lineWidth = Math.max(4, Math.round(size * 0.065));
+        ctx.beginPath();
+        ctx.arc(cx, cy, size * 0.29, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Clock hands
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - size * 0.17);
+        ctx.lineTo(cx, cy);
+        ctx.lineTo(cx + size * 0.13, cy + size * 0.075);
+        ctx.stroke();
+
+        // Center dot
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(cx, cy, size * 0.03, 0, Math.PI * 2);
+        ctx.fill();
+
+        return canvas.toDataURL('image/png');
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function setupWebAppManifest() {
+      const iconSvgDataUri = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23g)'/%3E%3Ccircle cx='256' cy='256' r='148' fill='none' stroke='%23ffffff' stroke-width='32' opacity='0.95'/%3E%3Cpath d='M256 164v96l66 38' fill='none' stroke='%23ffffff' stroke-width='32' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='256' cy='256' r='14' fill='%23ffffff'/%3E%3C/svg%3E";
+
+      const png192 = generatePngIconDataUrl(192);
+      const png512 = generatePngIconDataUrl(512);
+      const icons = [
+        { src: iconSvgDataUri, sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }
+      ];
+      if (png192) icons.push({ src: png192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' });
+      if (png512) icons.push({ src: png512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' });
+
+      const manifest = {
+        name: 'DayFlow - Daily Work & Routine Tracker',
+        short_name: 'DayFlow',
+        description: 'Track your morning routine, office work timer, night routine, and daily tasks.',
+        start_url: '.',
+        display: 'standalone',
+        background_color: '#0f172a',
+        theme_color: '#0f172a',
+        icons
+      };
+
+      try {
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const manifestURL = URL.createObjectURL(blob);
+        const link = document.getElementById('pwa-manifest-link');
+        if (link) link.setAttribute('href', manifestURL);
+      } catch (err) {
+        console.warn('Could not attach dynamic manifest:', err);
+      }
+    }
+
+    // Inline Service Worker registration via Blob URL (safely wrapped for offline/file contexts)
+    function registerInlineServiceWorker() {
+      if (!('serviceWorker' in navigator)) return;
+      try {
+        const swCode = `
+          const CACHE_NAME = 'dayflow-pwa-v1';
+          self.addEventListener('install', () => self.skipWaiting());
+          self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
+          self.addEventListener('fetch', (event) => {
+            if (event.request.method !== 'GET') return;
+            event.respondWith(
+              fetch(event.request)
+                .then((res) => {
+                  const clone = res.clone();
+                  caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
+                  return res;
+                })
+                .catch(() => caches.match(event.request))
+            );
+          });
+        `;
+        const swBlob = new Blob([swCode], { type: 'application/javascript' });
+        const swUrl = URL.createObjectURL(swBlob);
+        navigator.serviceWorker.register(swUrl).catch(() => {
+          // Silently ignore registration failures in restricted/file:// contexts
+        });
+      } catch (err) {
+        // Safely ignored when Service Workers are unsupported or blocked
+      }
+    }
+
+    function initInstallUI() {
+      const headerBtn = document.getElementById('btn-header-install');
+      const banner = document.getElementById('install-banner');
+      const subtitle = document.getElementById('install-banner-subtitle');
+      const isDismissed = localStorage.getItem(STORAGE_KEYS.INSTALL_DISMISSED) === '1';
+
+      // Hide install UI if already running in standalone mode
+      if (isStandaloneMode()) {
+        if (headerBtn) headerBtn.classList.add('hidden');
+        if (banner) banner.classList.add('hidden');
+        return;
+      }
+
+      // Always show the header Install App button so users on PC/Android/iOS can access the guide anytime
+      if (headerBtn) headerBtn.classList.remove('hidden');
+
+      // Listen for native Android/Chrome/Edge install prompt
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (headerBtn) headerBtn.classList.remove('hidden');
+        if (!isDismissed && banner) {
+          if (subtitle) subtitle.textContent = 'Install DayFlow directly on your device for quick access.';
+          banner.classList.remove('hidden');
+        }
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        if (headerBtn) headerBtn.classList.add('hidden');
+        if (banner) banner.classList.add('hidden');
+        showToast('DayFlow added to your Home Screen!', 'success');
+      });
+
+      // On iOS Safari, show the banner with quick guidance
+      if (isIosDevice() && !isDismissed && banner) {
+        if (subtitle) subtitle.textContent = 'Tap Share in Safari, then choose "Add to Home Screen".';
+        banner.classList.remove('hidden');
+      }
+    }
+
+    async function handleInstallClick() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const { outcome } = await deferredInstallPrompt.userChoice;
+        if (outcome === 'accepted') {
+          dismissInstallBanner();
+        }
+        deferredInstallPrompt = null;
+      } else {
+        openIosInstallModal();
+      }
+    }
+
+    function dismissInstallBanner() {
+      const banner = document.getElementById('install-banner');
+      if (banner) banner.classList.add('hidden');
+      localStorage.setItem(STORAGE_KEYS.INSTALL_DISMISSED, '1');
+    }
+
+    function switchInstallGuideTab(platform) {
+      document.querySelectorAll('.install-guide-panel').forEach(el => el.classList.add('hidden'));
+      const activePanel = document.getElementById(`install-panel-${platform}`);
+      if (activePanel) activePanel.classList.remove('hidden');
+
+      document.querySelectorAll('.install-guide-tab').forEach(btn => {
+        const isActive = btn.dataset.installTab === platform;
+        btn.className = isActive
+          ? 'install-guide-tab py-1.5 rounded-lg text-xs font-semibold transition-all bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
+          : 'install-guide-tab py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200';
+      });
+    }
+
+    function openIosInstallModal() {
+      const modal = document.getElementById('ios-install-modal');
+      if (!modal) return;
+      // Default to the user's current platform tab
+      const defaultTab = isIosDevice() ? 'ios' : (isAndroidDevice() ? 'android' : 'pc');
+      switchInstallGuideTab(defaultTab);
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeIosInstallModal() {
+      const modal = document.getElementById('ios-install-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // EXPORT & IMPORT DATA (JSON BACKUP)
+    // =========================================================================
+    let pendingImportData = null;
+
+    function openDataModal() {
+      const modal = document.getElementById('data-modal');
+      if (!modal) return;
+      document.getElementById('data-modal-task-count').textContent = tasks.length;
+      document.getElementById('data-modal-log-count').textContent = workLogs.length;
+      cancelImport();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDataModal() {
+      const modal = document.getElementById('data-modal');
+      if (!modal) return;
+      cancelImport();
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function exportBackupData() {
+      try {
+        const backupPayload = {
+          app: 'DayFlow',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          data: {
+            tasks,
+            workLogs,
+            activeTimer,
+            lastDate: localStorage.getItem(STORAGE_KEYS.LAST_DATE) || getTodayDateString(),
+            theme: localStorage.getItem(STORAGE_KEYS.THEME) || (document.documentElement.classList.contains('dark') ? 'dark' : 'light')
+          }
+        };
+
+        const jsonString = JSON.stringify(backupPayload, null, 2);
+        const blob = new Blob([jsonString], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const filename = `dayflow-backup-${getTodayDateString()}.json`;
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        showToast('Backup exported', 'success');
+      } catch (err) {
+        console.error('Export failed:', err);
+        showToast('Failed to export backup file.', 'info');
+      }
+    }
+
+    function triggerImportFile() {
+      const fileInput = document.getElementById('import-file-input');
+      if (!fileInput) return;
+      fileInput.value = '';
+      fileInput.click();
+    }
+
+    function isValidBackupObject(parsed) {
+      if (!parsed || typeof parsed !== 'object') return false;
+      const payload = parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+      if (!Array.isArray(payload.tasks) || !Array.isArray(payload.workLogs)) return false;
+
+      const tasksValid = payload.tasks.every(t =>
+        t && typeof t === 'object' && typeof t.title === 'string' && typeof t.category === 'string'
+      );
+      const logsValid = payload.workLogs.every(l =>
+        l && typeof l === 'object' && typeof l.durationSeconds === 'number'
+      );
+      return tasksValid && logsValid;
+    }
+
+    function handleImportFileSelected(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!isValidBackupObject(parsed)) {
+            pendingImportData = null;
+            showToast('Invalid backup file. Please select a valid DayFlow JSON file.', 'info');
+            return;
+          }
+
+          const payload = parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+          pendingImportData = {
+            tasks: payload.tasks,
+            workLogs: payload.workLogs,
+            activeTimer: payload.activeTimer && typeof payload.activeTimer.startTimestamp === 'number'
+              ? payload.activeTimer
+              : null,
+            lastDate: typeof payload.lastDate === 'string' ? payload.lastDate : getTodayDateString(),
+            theme: payload.theme === 'dark' || payload.theme === 'light' ? payload.theme : null,
+            exportedAt: typeof parsed.exportedAt === 'string' ? parsed.exportedAt : null
+          };
+
+          const dateLabel = pendingImportData.exportedAt
+            ? ` (exported ${new Date(pendingImportData.exportedAt).toLocaleDateString()})`
+            : '';
+          document.getElementById('import-preview-text').textContent =
+            `Found ${pendingImportData.tasks.length} task(s) and ${pendingImportData.workLogs.length} work session(s)${dateLabel}. Replacing will overwrite your current data.`;
+
+          document.getElementById('import-confirm-panel').classList.remove('hidden');
+          document.getElementById('data-modal-actions').classList.add('hidden');
+        } catch (err) {
+          console.error('Import parse error:', err);
+          pendingImportData = null;
+          showToast('Invalid backup file. Please select a valid DayFlow JSON file.', 'info');
+        }
+      };
+      reader.onerror = () => {
+        pendingImportData = null;
+        showToast('Invalid backup file. Please select a valid DayFlow JSON file.', 'info');
+      };
+      reader.readAsText(file);
+    }
+
+    function cancelImport() {
+      pendingImportData = null;
+      const panel = document.getElementById('import-confirm-panel');
+      const actions = document.getElementById('data-modal-actions');
+      if (panel) panel.classList.add('hidden');
+      if (actions) actions.classList.remove('hidden');
+    }
+
+    function confirmImportData() {
+      if (!pendingImportData) return;
+
+      tasks = pendingImportData.tasks;
+      workLogs = pendingImportData.workLogs;
+      activeTimer = pendingImportData.activeTimer;
+
+      saveTasks();
+      saveWorkLogs();
+      saveActiveTimer();
+      localStorage.setItem(STORAGE_KEYS.LAST_DATE, pendingImportData.lastDate);
+
+      if (pendingImportData.theme) {
+        applyTheme(pendingImportData.theme === 'dark');
+      }
+
+      if (activeTimer) {
+        startTimerLoop();
+      } else {
+        stopTimerLoop();
+      }
+
+      cancelImport();
+      closeDataModal();
+      renderAll();
+      showToast('Data imported successfully!', 'success');
+    }
+
+    // =========================================================================
+    // INIT
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      setupWebAppManifest();
+      registerInlineServiceWorker();
+      initInstallUI();
+      initTheme();
+      document.getElementById('current-date-label').textContent = formatDisplayDate();
+      loadState();
+      switchTab('today');
+      if (activeTimer) {
+        startTimerLoop();
+      }
+    });
+  </script>
+</body>
+</html>
